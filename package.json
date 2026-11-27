@@ -1,0 +1,34 @@
+{
+  "name": "portfolio",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "prebuild": "node --no-warnings scripts/check-placeholders.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "cv": "node --no-warnings scripts/generate-cv.mjs"
+  },
+  "dependencies": {
+    "@ai-sdk/amazon-bedrock": "^5.0.149",
+    "@ai-sdk/react": "^4.0.188",
+    "ai": "^7.0.183",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/pdfkit": "^0.17.7",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "pdfkit": "^0.21.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
+}
