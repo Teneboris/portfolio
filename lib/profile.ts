@@ -22,6 +22,13 @@ export type Job = {
   points: string[];
 };
 
+/**
+ * Öffentliche Adresse dieser Seite. Kommt beim Bauen aus NEXT_PUBLIC_SITE_URL
+ * (GitHub-Variable SITE_URL). Wird auch ins Lambda-Bündel eingesetzt, damit der
+ * Chatbot den richtigen Link nennt. Lokal: http://localhost:3000.
+ */
+export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
+
 export const profile = {
   name: "Boris Fotso Tene",
   headline: "Full-Stack-Entwickler · Softwaretester · DevOps-Ingenieur",
@@ -110,6 +117,8 @@ export const projects: Project[] = [
       "IAM-Zugriff mit minimalen Rechten (nur Invoke auf ein einzelnes Modell).",
     ],
     tech: ["Next.js", "TypeScript", "Tailwind CSS", "Vercel AI SDK", "AWS Bedrock", "AWS Lambda", "S3", "CloudFront", "Terraform", "GitHub Actions", "AWS IAM"],
+    link: { label: siteUrl.replace(/^https?:\/\//, ""), href: siteUrl },
+    note: "Das ist genau die Seite, auf der der Besucher gerade ist. Der Chatbot selbst ist der KI-Assistent dieses Portfolios.",
   },
   {
     title: "Affiliate-E-Commerce-Plattform sale-ease",

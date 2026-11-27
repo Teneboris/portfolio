@@ -67,6 +67,9 @@ jobs:
         run: npm run build
 
       - name: Chat-Lambda bündeln und Zugriffsprüfung testen
+        env:
+          # Damit der Chatbot den richtigen Link zu diesem Portfolio nennt.
+          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
         run: |
           npm run build:lambda
           node --no-warnings scripts/smoke-lambda.mjs
