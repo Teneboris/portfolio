@@ -14,7 +14,9 @@ data "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
-  github_oidc_arn = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
+  github_owner     = split("/", var.github_repository)[0]
+  github_repo_name = split("/", var.github_repository)[1]
+  github_oidc_arn  = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
 }
 
 data "aws_iam_policy_document" "github_assume" {
@@ -33,10 +35,16 @@ data "aws_iam_policy_document" "github_assume" {
     }
 
     # Nur dieses Repository und nur dieser Branch.
+    # GitHub nutzt für Repositories ab 15.07.2026 standardmäßig unveränderliche IDs im sub-Claim
+    # (repo:OWNER@OWNER_ID/NAME@REPO_ID:...). Beide Formate werden akzeptiert, jeweils nur für
+    # genau dieses Repository und diesen Branch.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:ref:refs/heads/${var.github_branch}"]
+      values = [
+        "repo:${local.github_owner}@${var.github_owner_id}/${local.github_repo_name}@${var.github_repository_id}:ref:refs/heads/${var.github_branch}",
+        "repo:${var.github_repository}:ref:refs/heads/${var.github_branch}",
+      ]
     }
   }
 }

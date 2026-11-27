@@ -16,6 +16,18 @@ variable "github_repository" {
   default     = "Teneboris/portfolio"
 }
 
+variable "github_owner_id" {
+  description = "Numerische ID des GitHub-Owners (https://api.github.com/repos/OWNER/NAME -> owner.id). Für das neue OIDC-sub-Format."
+  type        = string
+  default     = "26570443"
+}
+
+variable "github_repository_id" {
+  description = "Numerische ID des Repositorys (https://api.github.com/repos/OWNER/NAME -> id). Für das neue OIDC-sub-Format."
+  type        = string
+  default     = "1474633326"
+}
+
 variable "github_branch" {
   description = "Nur Workflows auf diesem Branch dürfen deployen."
   type        = string
