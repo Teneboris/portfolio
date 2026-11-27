@@ -37,6 +37,18 @@ yarn-error.log*
 # private Dokumente (Lebenslauf mit Adresse/Geburtsdatum) nie einchecken
 /private/
 
+# Lambda-Bündel (wird mit `npm run build:lambda` erzeugt)
+/backend/dist/
+
+# Terraform: lokaler State enthält Geheimnisse, nie einchecken
+/infra/.terraform/
+/infra/.build/
+/infra/*.tfstate
+/infra/*.tfstate.*
+/infra/*.tfvars
+!/infra/*.tfvars.example
+/infra/crash.log
+
 # vercel
 .vercel
 

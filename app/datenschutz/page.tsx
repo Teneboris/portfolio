@@ -16,10 +16,12 @@ export default function DatenschutzPage() {
 
       <h2>2. Hosting und Server-Logfiles</h2>
       <p>
-        Diese Seite wird bei folgendem Anbieter gehostet: {legal.hosting}. Beim Aufruf der Seite verarbeitet der
-        Hosting-Anbieter technisch notwendige Daten (z. B. IP-Adresse, Datum und Uhrzeit, aufgerufene Seite,
-        Browsertyp), um die Seite auszuliefern und den Betrieb zu sichern. Rechtsgrundlage ist Art. 6 Abs. 1
-        lit. f DSGVO (berechtigtes Interesse an einem sicheren und stabilen Betrieb).
+        Diese Seite wird bei folgendem Anbieter gehostet: {legal.hosting}. Die Dateien liegen in einem
+        Speicher in Frankfurt am Main und werden über ein weltweites Netzwerk von Servern (Content Delivery Network)
+        ausgeliefert. Beim Aufruf der Seite verarbeitet der Anbieter technisch notwendige Daten (z. B.
+        IP-Adresse, Datum und Uhrzeit, aufgerufene Seite, Browsertyp), um die Seite auszuliefern und den Betrieb
+        zu sichern. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren und
+        stabilen Betrieb). Von meiner Seite werden keine Zugriffsprotokolle ausgewertet.
       </p>
 
       <h2>3. Cookies und Tracking</h2>
@@ -33,13 +35,14 @@ export default function DatenschutzPage() {
       <p>Wenn du den KI-Assistenten nutzt, gilt zusätzlich:</p>
       <ul>
         <li>
-          Deine eingegebenen Nachrichten werden an den Server dieser Seite und von dort zur Beantwortung an den
-          Dienst Amazon Bedrock der Amazon Web Services EMEA SARL (Luxemburg) übermittelt. Die Verarbeitung erfolgt
-          mit einem Modell-Profil für die EU.
+          Deine eingegebenen Nachrichten werden an eine Funktion (AWS Lambda, Region Frankfurt) dieser Seite und von
+          dort zur Beantwortung an den Dienst Amazon Bedrock der Amazon Web Services EMEA SARL (Luxemburg)
+          übermittelt. Die Verarbeitung erfolgt mit einem Modell-Profil für die EU.
         </li>
         <li>
-          Der Chat-Verlauf wird auf dem Server nicht dauerhaft gespeichert. Er liegt nur im Browser-Fenster und
-          geht beim Neuladen der Seite verloren.
+          Der Chat-Verlauf wird nicht gespeichert. Er liegt nur im Browser-Fenster und geht beim Neuladen der Seite
+          verloren. Bei technischen Fehlern werden ausschließlich Fehlertyp und Statuscode protokolliert, nicht der
+          Inhalt deiner Nachrichten.
         </li>
         <li>
           Zum Schutz vor Missbrauch wird deine IP-Adresse kurzzeitig im Arbeitsspeicher zur Begrenzung der

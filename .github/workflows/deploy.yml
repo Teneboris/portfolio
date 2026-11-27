@@ -1,0 +1,92 @@
+name: Build und Deploy (S3 + CloudFront + Lambda)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# OIDC: Das Token ist nur nötig, um beim Deployen eine AWS-Rolle anzunehmen.
+permissions:
+  id-token: write
+  contents: read
+
+# Nie zwei Deployments gleichzeitig.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Ohne Deployment-Rechte (Pull Requests) wird nur gebaut und geprüft.
+      DEPLOY: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Statische Seite bauen
+        env:
+          # Bricht ab, solange Platzhalter im Impressum/Datenschutz stehen.
+          CHECK_LEGAL: strict
+          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+        run: npm run build
+
+      - name: Chat-Lambda bündeln und Zugriffsprüfung testen
+        run: |
+          npm run build:lambda
+          node --no-warnings scripts/smoke-lambda.mjs
+
+      - name: AWS-Zugriff per OIDC
+        if: env.DEPLOY == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Statische Assets hochladen (unveränderlich, 1 Jahr Cache)
+        if: env.DEPLOY == 'true'
+        run: |
+          aws s3 sync out/_next "s3://${{ vars.S3_BUCKET }}/_next" \
+            --cache-control "public,max-age=31536000,immutable"
+
+      - name: Seiten und übrige Dateien hochladen
+        if: env.DEPLOY == 'true'
+        run: |
+          aws s3 sync out "s3://${{ vars.S3_BUCKET }}" \
+            --delete --exclude "_next/*" \
+            --cache-control "public,max-age=0,must-revalidate"
+
+      - name: CloudFront-Cache leeren
+        if: env.DEPLOY == 'true'
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/*"
+
+      - name: Veraltete Assets entfernen
+        if: env.DEPLOY == 'true'
+        run: aws s3 sync out/_next "s3://${{ vars.S3_BUCKET }}/_next" --delete
+
+      - name: Chat-Lambda aktualisieren
+        if: env.DEPLOY == 'true'
+        run: |
+          (cd backend/dist && zip -j ../chat.zip index.mjs)
+          aws lambda update-function-code \
+            --function-name "${{ vars.LAMBDA_FUNCTION_NAME }}" \
+            --zip-file fileb://backend/chat.zip > /dev/null
+          aws lambda wait function-updated \
+            --function-name "${{ vars.LAMBDA_FUNCTION_NAME }}"

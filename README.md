@@ -1,17 +1,51 @@
 # Portfolio mit KI-Assistent
 
-Next.js 16, Tailwind CSS und Vercel AI SDK. Der Chatbot nutzt AWS Bedrock (Standard: Amazon Nova Lite, EU-Profil).
+Next.js 16 (statischer Export), Tailwind CSS, Vercel AI SDK und AWS Bedrock.
+Betrieb auf AWS: Seite in S3 hinter CloudFront, Chat als Lambda mit Streaming, Infrastruktur mit Terraform, Deployment mit GitHub Actions.
 
-## Lokal starten
+## Architektur
+
+```
+GitHub (Push auf main)
+  └─ GitHub Actions: Lint → Build (out/) → S3-Upload → CloudFront-Invalidierung → Lambda-Update
+                     Anmeldung bei AWS per OIDC (keine Schlüssel in GitHub)
+
+Besucher ─▶ CloudFront (HTTPS) ─┬─ /*      ▶ S3 (privat, nur über CloudFront erreichbar)
+                                └─ /api/*  ▶ Lambda Function URL (Streaming) ─▶ Bedrock (Nova Lite)
+```
+
+- Die Seite ist rein statisch (`next build` erzeugt `out/`).
+- Die Chat-Logik liegt in `backend/` und läuft als Lambda. Sie liest ihre Bedrock-Rechte aus der IAM-Rolle, es gibt keine AWS-Schlüssel im Code oder im Browser.
+- CloudFront schickt ein geheimes Header-Feld (`x-origin-verify`) mit. Die Lambda lehnt Aufrufe ohne dieses Geheimnis ab, damit die Function URL nicht an CloudFront vorbei benutzt wird.
+
+## Lokal entwickeln
 
 ```bash
 npm install
-cp .env.example .env.local   # Windows: Copy-Item .env.example .env.local
-npm run dev                  # http://localhost:3000
 ```
 
-Trage in `.env.local` ein: `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` und optional `BEDROCK_MODEL_ID`.
-Zugangsdaten gehören nie in den Code und nie ins Repository (`.env*` ist ignoriert).
+In `.env` stehen für die lokale Entwicklung `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (und optional `BEDROCK_MODEL_ID`). Die Datei wird nie eingecheckt.
+
+Zwei Terminals:
+
+```bash
+npm run dev:api   # Chat-API auf http://localhost:8787 (gleicher Code wie in der Lambda)
+npm run dev       # Seite auf http://localhost:3000, /api/chat wird an die lokale API weitergeleitet
+```
+
+Statischen Export lokal ansehen:
+
+```bash
+npm run build     # erzeugt out/
+npm run preview   # serviert out/ (der Chat funktioniert dort nicht, er braucht die Lambda)
+```
+
+Lambda lokal testen (ohne AWS-Deployment):
+
+```bash
+npm run build:lambda
+node --env-file=.env scripts/smoke-lambda.mjs
+```
 
 ## Inhalte pflegen
 
@@ -22,59 +56,76 @@ Nach Änderungen den Lebenslauf neu erzeugen:
 npm run cv    # schreibt public/Lebenslauf_Boris_Fotso_Tene.pdf (ohne Adresse, Geburtsdatum, Telefon)
 ```
 
-## Vor dem Deployment
+`app/icon.png` und `app/opengraph-image.png` sind statische Bilder. Ändern sich Name, Rolle oder Verfügbarkeit, müssen sie neu erstellt werden.
 
-1. **Rechtliches:** In `lib/profile.ts` unter `legal` Anschrift und Hosting-Anbieter eintragen.
-   Solange `[Platzhalter]` drinstehen, bricht der Produktiv-Build auf Vercel ab (`scripts/check-placeholders.mjs`).
-   Impressum und Datenschutz sind Vorlagen und keine Rechtsberatung.
-2. **Links prüfen:** GitHub, LinkedIn, Demo-Links.
-3. **AWS-Kostenschutz:** In AWS Billing unter *Budgets* ein Monatsbudget (zum Beispiel 5 USD) mit E-Mail-Alarm anlegen.
-4. **IAM minimal halten:** Der Benutzer braucht nur diese Policy (Modell anpassen, falls du ein anderes nutzt):
+## Einmalig: AWS-Infrastruktur mit Terraform anlegen
 
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
-      "Resource": [
-        "arn:aws:bedrock:eu-central-1:*:inference-profile/eu.amazon.nova-lite-v1:0",
-        "arn:aws:bedrock:*::foundation-model/amazon.nova-lite-v1:0"
-      ]
-    }
-  ]
-}
+Voraussetzungen: AWS-Konto, [AWS CLI](https://aws.amazon.com/cli/) mit einem Profil, das IAM, S3, CloudFront und Lambda anlegen darf (Administrator-Rechte für die Ersteinrichtung), [Terraform](https://developer.hashicorp.com/terraform/install) >= 1.6.
+Der bisherige IAM-Benutzer nur für Bedrock reicht dafür **nicht**.
+
+```bash
+npm run build:lambda        # erzeugt backend/dist/index.mjs (wird von Terraform ins Lambda-Paket gelegt)
+cd infra
+terraform init
+terraform plan              # prüfen, was angelegt wird
+terraform apply             # nach Bestätigung anlegen
+terraform output            # Werte für GitHub notieren
 ```
 
-## Deployment auf Vercel
+Hinweise:
+- Existiert im AWS-Konto schon ein OIDC-Provider für GitHub (IAM → Identity providers), vor `apply` in `infra/terraform.tfvars` setzen: `create_github_oidc_provider = false` (Vorlage: `infra/terraform.tfvars.example`).
+- Der Modellzugriff für Nova Lite muss in Bedrock für die Region freigeschaltet sein.
+- Der Terraform-State liegt lokal in `infra/` (nicht einchecken, enthält das Origin-Geheimnis). Sichere ihn oder verschiebe ihn später in einen S3-Backend.
 
-1. Repository auf GitHub pushen (`private/` und `.env*` sind per `.gitignore` ausgeschlossen).
-2. Auf vercel.com das Repository importieren (Framework wird als Next.js erkannt).
-3. Unter *Settings → Environment Variables* setzen:
+## GitHub einrichten
 
-| Variable | Wert |
+Unter *Settings → Secrets and variables → Actions → Variables* (Reiter **Variables**, nicht Secrets) diese Repository-Variablen anlegen. Die Werte liefert `terraform output`:
+
+| Variable | Terraform-Output |
 |---|---|
-| `AWS_REGION` | `eu-central-1` |
-| `AWS_ACCESS_KEY_ID` | Schlüssel des IAM-Benutzers |
-| `AWS_SECRET_ACCESS_KEY` | Secret des IAM-Benutzers |
-| `BEDROCK_MODEL_ID` | `eu.amazon.nova-lite-v1:0` |
-| `NEXT_PUBLIC_SITE_URL` | Deine Domain, zum Beispiel `https://boris-fotso-tene.de` (für Links in Suchmaschinen und Vorschaubildern) |
+| `AWS_REGION` | `aws_region` |
+| `AWS_ROLE_ARN` | `github_deploy_role_arn` |
+| `S3_BUCKET` | `bucket_name` |
+| `CLOUDFRONT_DISTRIBUTION_ID` | `cloudfront_distribution_id` |
+| `LAMBDA_FUNCTION_NAME` | `lambda_function_name` |
+| `SITE_URL` | `site_url` (später die eigene Domain) |
 
-4. Deployen. Danach auf der Live-Seite den Chat mit ein paar Fragen testen, auch mit Fragen außerhalb des Themas.
+Danach `git push` auf `main` oder im Reiter *Actions* den Workflow *Build und Deploy* manuell starten.
+Pull Requests werden nur gebaut und geprüft, nicht deployt. Deployen darf nur der Branch `main` dieses Repositorys.
 
-### Hinweis zum Rate-Limit
+## Vor dem ersten Deployment
 
-`lib/rate-limit.ts` zählt im Arbeitsspeicher pro Serverinstanz. Auf Vercel ist das nur eine grobe Bremse.
-Für ein striktes Limit ein gemeinsames Redis (zum Beispiel Upstash) verwenden.
+1. **Rechtliches:** In `lib/profile.ts` unter `legal` stehen Anschrift und Hosting-Anbieter. Solange `[Platzhalter]` drinstehen, bricht der Build in GitHub Actions ab. Impressum und Datenschutz sind Vorlagen und keine Rechtsberatung.
+2. **Links prüfen:** GitHub, LinkedIn, Demo-Links.
+3. **Kostenschutz:** In AWS Billing unter *Budgets* ein Monatsbudget (zum Beispiel 5 USD) mit E-Mail-Alarm anlegen.
+4. Nach dem Deployment den Chat auf der Live-Seite testen, auch mit Fragen außerhalb des Themas.
+
+## Kosten und Schutz vor Missbrauch
+
+- S3, CloudFront (Preisklasse 100) und Lambda kosten bei einem Portfolio meist wenige Cent bis Euro pro Monat. Bedrock rechnet pro Token ab.
+- `backend/` begrenzt Nachrichtenlänge, Ausgabelänge und Anfragen pro IP (Zähler im Speicher der jeweiligen Lambda-Instanz, also nur eine grobe Bremse).
+- Für ein striktes Limit gibt es zwei Wege: AWS WAF mit ratenbasierter Regel vor CloudFront (rund 6 USD pro Monat) oder ein gemeinsames Redis/DynamoDB für den Zähler.
+
+## Eigene Domain später
+
+Domain registrieren (Route 53 oder anderer Anbieter), in *us-east-1* ein ACM-Zertifikat anlegen, in `infra/cloudfront.tf` `aliases` und `viewer_certificate` ergänzen, DNS auf CloudFront zeigen lassen und die GitHub-Variable `SITE_URL` anpassen.
+
+## Aufräumen
+
+```bash
+cd infra && terraform destroy
+```
 
 ## Projektstruktur
 
 | Pfad | Inhalt |
 |---|---|
-| `app/page.tsx` | Startseite |
-| `app/api/chat/route.ts` | Chat-API (Bedrock, Prompt, Limits) |
+| `app/` | Seiten (Startseite, Impressum, Datenschutz), Metadaten |
 | `components/ChatWidget.tsx` | Chat-Oberfläche |
-| `lib/profile.ts` | Alle Inhalte und Wissen des Chatbots |
-| `scripts/generate-cv.mjs` | Erzeugt das Lebenslauf-PDF |
-| `app/impressum`, `app/datenschutz` | Rechtliche Seiten |
+| `backend/chat-core.ts` | Chat-Logik (Prompt, Limits, Bedrock) |
+| `backend/lambda.ts` | Lambda-Adapter mit Streaming und Origin-Prüfung |
+| `backend/dev-server.ts` | Lokaler Chat-Server für die Entwicklung |
+| `lib/profile.ts` | Alle Inhalte und das Wissen des Chatbots |
+| `infra/` | Terraform: S3, CloudFront, Lambda, IAM, GitHub-OIDC |
+| `.github/workflows/deploy.yml` | CI/CD-Pipeline |
+| `scripts/` | Lambda-Bündel, Lebenslauf-PDF, Rauchtest, Prüfung auf Platzhalter |

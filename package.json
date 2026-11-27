@@ -4,9 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:api": "node --no-warnings scripts/dev-api.mjs",
     "prebuild": "node --no-warnings scripts/check-placeholders.mjs",
     "build": "next build",
-    "start": "next start",
+    "build:lambda": "node scripts/build-lambda.mjs",
+    "preview": "npx --yes serve@latest out",
     "lint": "eslint",
     "cv": "node --no-warnings scripts/generate-cv.mjs"
   },
@@ -21,10 +23,12 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/aws-lambda": "^8.10.164",
     "@types/node": "^20",
     "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "pdfkit": "^0.21.0",

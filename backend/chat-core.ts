@@ -1,3 +1,7 @@
+/**
+ * Chat-Logik als reine Web-Standard-Funktion (Request -> Response).
+ * Wird von der AWS Lambda (backend/lambda.ts) und vom lokalen Dev-Server genutzt.
+ */
 import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
 import {
   convertToModelMessages,
@@ -6,17 +10,15 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from "ai";
-import { buildKnowledge, profile } from "@/lib/profile";
-// Hinweis: Das Modell wird über BEDROCK_MODEL_ID (oder PRIMARY_MODEL) gewählt.
-import { rateLimit } from "@/lib/rate-limit";
-
-export const maxDuration = 30;
+import { buildKnowledge, profile } from "../lib/profile";
+import { rateLimit } from "../lib/rate-limit";
 
 const MAX_MESSAGES = 12; // Kontextfenster pro Anfrage begrenzen
 const MAX_CHARS = 600; // Länge einer Nutzernachricht
 const MAX_OUTPUT_TOKENS = 600;
+const MAX_BODY_BYTES = 64 * 1024;
 
-// Authentifizierung: AWS_BEARER_TOKEN_BEDROCK (API-Key) oder AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY.
+// In Lambda kommen die Zugangsdaten aus der IAM-Rolle. Lokal aus .env (AWS_ACCESS_KEY_ID/...).
 const bedrock = createAmazonBedrock({
   region: process.env.AWS_REGION ?? "eu-central-1",
 });
@@ -45,36 +47,56 @@ Regeln:
 WISSENSBASIS:
 ${buildKnowledge()}`;
 
-function clientIp(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  return fwd?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+/**
+ * Ermittelt die Client-IP hinter CloudFront.
+ * CloudFront-Viewer-Address ("ip:port") wird von CloudFront gesetzt und lässt sich vom Client nicht fälschen.
+ */
+export function clientIp(headers: Headers): string {
+  const viewer = headers.get("cloudfront-viewer-address");
+  if (viewer) {
+    const idx = viewer.lastIndexOf(":");
+    const ip = idx > 0 ? viewer.slice(0, idx) : viewer;
+    return ip.replace(/^\[|\]$/g, "");
+  }
+  // Fallback (lokal): CloudFront hängt die echte IP ans Ende von X-Forwarded-For.
+  const fwd = headers.get("x-forwarded-for");
+  if (fwd) return fwd.split(",").pop()!.trim();
+  return "unknown";
+}
+
+function jsonError(status: number, error: string, extra?: HeadersInit) {
+  return Response.json({ error }, { status, headers: extra });
 }
 
 function textOf(message: UIMessage): string {
-  return message.parts
-    .map((p) => (p.type === "text" ? p.text : ""))
-    .join("");
+  return message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
 }
 
-export async function POST(req: Request) {
-  const limit = rateLimit(clientIp(req));
-  if (!limit.ok) {
-    return Response.json(
-      { error: "Zu viele Anfragen. Bitte versuche es in einigen Minuten erneut." },
-      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
-    );
+export async function handleChat(req: Request): Promise<Response> {
+  if (req.method !== "POST") {
+    return jsonError(405, "Methode nicht erlaubt.", { Allow: "POST" });
   }
+
+  const limit = rateLimit(clientIp(req.headers));
+  if (!limit.ok) {
+    return jsonError(429, "Zu viele Anfragen. Bitte versuche es in einigen Minuten erneut.", {
+      "Retry-After": String(limit.retryAfterSec),
+    });
+  }
+
+  const raw = await req.text();
+  if (raw.length > MAX_BODY_BYTES) return jsonError(413, "Anfrage zu groß.");
 
   let body: { messages?: UIMessage[] };
   try {
-    body = await req.json();
+    body = JSON.parse(raw);
   } catch {
-    return Response.json({ error: "Ungültige Anfrage." }, { status: 400 });
+    return jsonError(400, "Ungültige Anfrage.");
   }
 
   const incoming = body.messages;
   if (!Array.isArray(incoming) || incoming.length === 0) {
-    return Response.json({ error: "Ungültige Anfrage." }, { status: 400 });
+    return jsonError(400, "Ungültige Anfrage.");
   }
 
   // Nur Text von user/assistant zulassen, Länge und Anzahl begrenzen.
@@ -82,13 +104,13 @@ export async function POST(req: Request) {
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && Array.isArray(m.parts))
     .slice(-MAX_MESSAGES)
     .map((m) => ({
-      id: m.id,
+      id: String(m.id ?? ""),
       role: m.role,
       parts: [{ type: "text" as const, text: textOf(m).slice(0, MAX_CHARS) }],
     }));
 
   if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
-    return Response.json({ error: "Ungültige Anfrage." }, { status: 400 });
+    return jsonError(400, "Ungültige Anfrage.");
   }
 
   const result = streamText({
@@ -104,7 +126,12 @@ export async function POST(req: Request) {
     stream: toUIMessageStream({
       stream: result.stream,
       // Keine Interna an den Browser durchreichen.
-      onError: () => "Der Assistent ist gerade nicht erreichbar. Bitte versuche es später erneut.",
+      onError: (error) => {
+        // Nur technische Felder loggen, nie den Fehler-Body: Er enthält die Nutzernachricht.
+        const e = error as { name?: string; statusCode?: number; message?: string };
+        console.error("Bedrock-Fehler", { name: e?.name, statusCode: e?.statusCode, message: e?.message });
+        return "Der Assistent ist gerade nicht erreichbar. Bitte versuche es später erneut.";
+      },
     }),
   });
 }

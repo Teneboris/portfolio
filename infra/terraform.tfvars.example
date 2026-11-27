@@ -1,0 +1,13 @@
+# Kopiere diese Datei nach terraform.tfvars, falls du Standardwerte ändern willst.
+# terraform.tfvars wird nicht eingecheckt.
+
+# aws_region                  = "eu-central-1"
+# github_repository           = "Teneboris/portfolio"
+# github_branch               = "main"
+
+# Auf false setzen, wenn im AWS-Konto schon ein GitHub-OIDC-Provider existiert
+# (pro Konto ist nur einer erlaubt). Prüfen: IAM -> Identity providers.
+# create_github_oidc_provider = true
+
+# bedrock_model_id            = "eu.amazon.nova-lite-v1:0"
+# bedrock_foundation_model_id = "amazon.nova-lite-v1:0"

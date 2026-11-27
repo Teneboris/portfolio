@@ -1,12 +1,11 @@
 /**
  * Basis-URL der Seite für Metadaten, Sitemap und Open-Graph-Links.
- * Reihenfolge: NEXT_PUBLIC_SITE_URL (eigene Domain), Vercel-Produktions-URL, lokal.
+ * Wird beim Bauen aus NEXT_PUBLIC_SITE_URL gelesen (in GitHub Actions: Variable SITE_URL,
+ * z. B. https://d1234abcd.cloudfront.net oder später die eigene Domain).
  */
 function resolveSiteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (explicit) return explicit.replace(/\/+$/, "");
-  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  if (vercel) return `https://${vercel}`;
   return "http://localhost:3000";
 }
 

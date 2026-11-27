@@ -54,7 +54,7 @@ export const stats = [
 export const legal = {
   street: "Berliner Straße 90",
   city: "42275 Wuppertal",
-  hosting: "Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA",
+  hosting: "Amazon Web Services EMEA SARL, 38 Avenue John F. Kennedy, L-1855 Luxemburg (Amazon S3 und Amazon CloudFront)",
 };
 
 export const skills: { group: string; items: string[] }[] = [
@@ -102,13 +102,14 @@ export const projects: Project[] = [
     summary:
       "Persönliches Portfolio mit eingebautem KI-Chatbot, der Fragen zu Werdegang, Skills und Projekten beantwortet.",
     highlights: [
-      "Next.js 16 mit Tailwind CSS; Antworten werden live per Streaming über das Vercel AI SDK ausgeliefert.",
-      "Sprachmodell über AWS Bedrock (Amazon Nova Lite, EU-Inference-Profile); Zugriff nur serverseitig, der Schlüssel liegt nie im Browser.",
+      "Next.js 16 mit Tailwind CSS als statischer Export, ausgeliefert über Amazon S3 und CloudFront; Antworten des Chatbots werden live per Streaming über das Vercel AI SDK ausgeliefert.",
+      "Chat-Backend als AWS Lambda mit Response-Streaming hinter CloudFront; Sprachmodell über AWS Bedrock (Amazon Nova Lite, EU-Inference-Profile). Zugriff nur serverseitig über die IAM-Rolle der Lambda, es gibt keine Schlüssel im Browser oder im Frontend.",
+      "Infrastruktur komplett als Code mit Terraform; CI/CD mit GitHub Actions und OIDC-Anmeldung bei AWS ohne gespeicherte Zugangsdaten (Build, Upload nach S3, Cache-Invalidierung, Lambda-Update).",
       "Antworten stützen sich ausschließlich auf die gepflegten Profildaten (Grounding im System-Prompt) und lehnen fremde Themen sowie Prompt-Injection ab.",
       "Absicherung: Rate-Limit pro IP, begrenzte Nachrichtenlänge und Ausgabelänge, Eingabevalidierung; private Daten sind bewusst nicht Teil der Wissensbasis.",
       "IAM-Zugriff mit minimalen Rechten (nur Invoke auf ein einzelnes Modell).",
     ],
-    tech: ["Next.js", "TypeScript", "Tailwind CSS", "Vercel AI SDK", "AWS Bedrock", "Amazon Nova Lite", "AWS IAM"],
+    tech: ["Next.js", "TypeScript", "Tailwind CSS", "Vercel AI SDK", "AWS Bedrock", "AWS Lambda", "S3", "CloudFront", "Terraform", "GitHub Actions", "AWS IAM"],
   },
   {
     title: "Affiliate-E-Commerce-Plattform sale-ease",

@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Erzeugte Lambda-Bündel und lokale Terraform-Dateien
+    "backend/dist/**",
+    "infra/.terraform/**",
+    "infra/functions/**", // CloudFront-Function-Code (eigene Laufzeit, kein Modul)
   ]),
 ]);
 
