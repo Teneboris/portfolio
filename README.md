@@ -69,7 +69,7 @@ cd infra
 terraform init
 terraform plan              # prüfen, was angelegt wird
 terraform apply             # nach Bestätigung anlegen
-terraform output            # Werte für GitHub notieren
+terraform output            # Werte für GitHub notieren  
 ```
 
 Hinweise:
