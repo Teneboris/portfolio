@@ -3,7 +3,7 @@
  * Enthält bewusst KEINE Privatadresse, kein Geburtsdatum, keine Telefonnummer.
  * Aufruf: npm run cv   (Node >= 22.18 mit Type-Stripping)
  */
-import { createWriteStream, mkdirSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import PDFDocument from "pdfkit";
@@ -76,14 +76,37 @@ function bullets(items) {
   doc.x = doc.page.margins.left;
 }
 
-// Kopfbereich
-doc.font("Helvetica-Bold").fontSize(24).fillColor(GREEN).text(profile.name);
-doc.font("Helvetica").fontSize(11).fillColor(TEXT).text(profile.headline);
+// Kopfbereich: Text links, rundes Foto rechts (falls public/cv.foto.png existiert)
+const PHOTO = resolve(root, "public", "cv.foto.png");
+const PHOTO_D = 84; // Durchmesser in pt
+const hasPhoto = existsSync(PHOTO);
+const left = doc.page.margins.left;
+const top = doc.page.margins.top;
+const headerWidth = hasPhoto ? width() - PHOTO_D - 18 : width();
+
+if (hasPhoto) {
+  const cx = left + width() - PHOTO_D / 2;
+  const cy = top + PHOTO_D / 2;
+  // Ausschnitt im Originalbild (518x461 px): Kopf und Schultern um (232, 165), Radius 165 px.
+  const focus = { x: 232, y: 165, r: 165 };
+  const scale = PHOTO_D / 2 / focus.r;
+  doc.save();
+  doc.circle(cx, cy, PHOTO_D / 2).clip();
+  doc.image(PHOTO, cx - focus.x * scale, cy - focus.y * scale, { scale });
+  doc.restore();
+  doc.circle(cx, cy, PHOTO_D / 2).lineWidth(1.5).strokeColor(GREEN).stroke();
+}
+
+doc.x = left;
+doc.y = top;
+doc.font("Helvetica-Bold").fontSize(24).fillColor(GREEN).text(profile.name, { width: headerWidth });
+doc.font("Helvetica").fontSize(11).fillColor(TEXT).text(profile.headline, { width: headerWidth });
 doc.moveDown(0.3);
-doc.fontSize(9.5).fillColor(MUTED).text(
-  [profile.email, profile.linkedin.replace("https://www.", ""), profile.github.replace("https://", ""), profile.location].join("  |  "),
-);
-doc.text(`${profile.availability}  |  Einsatzgebiet: ${profile.region}`);
+doc.fontSize(9.5).fillColor(MUTED);
+doc.text(`${profile.email}  |  ${profile.location}`, { width: headerWidth });
+doc.text(`${profile.linkedin.replace("https://www.", "")}  |  ${profile.github.replace("https://", "")}`, { width: headerWidth });
+doc.text(`${profile.availability}  |  Einsatzgebiet: ${profile.region}`, { width: headerWidth });
+if (hasPhoto) doc.y = Math.max(doc.y, top + PHOTO_D);
 
 section("Profil");
 doc.font("Helvetica").fontSize(9.5).fillColor(TEXT).text(profile.about, { align: "left", lineGap: 1.5 });
