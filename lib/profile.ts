@@ -69,7 +69,7 @@ export const skills: { group: string; items: string[] }[] = [
   { group: "Cloud & IaC", items: ["AWS (Lambda, API Gateway, DynamoDB, S3, CloudFront, Cognito, SES, Route53, EKS, ECS, Bedrock)", "Terraform", "CloudFormation", "AWS SAM"] },
   { group: "DevOps", items: ["Docker", "Kubernetes", "Helm", "ArgoCD", "GitLab CI", "Jenkins", "Prometheus", "Grafana"] },
   { group: "Datenbanken", items: ["MySQL", "PostgreSQL / pgvector", "MongoDB", "DynamoDB", "Elasticsearch"] },
-  { group: "KI & RAG", items: ["LangChain", "LangGraph", "LangSmith", "Ollama", "OpenWebUI", "AWS Bedrock", "RAG-Systeme", "LLM-Integration"] },
+  { group: "KI & RAG", items: ["LangChain", "LangGraph", "LangSmith", "Ollama", "OpenWebUI", "AWS Bedrock", "RAG-Systeme", "LLM-Integration", "FastAPI"] },
   { group: "Qualität & Tools", items: ["ISTQB Foundation Level", "SonarQube", "Postman", "Spira", "Jira", "Confluence", "Git"] },
 ];
 
