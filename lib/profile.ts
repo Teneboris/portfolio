@@ -118,7 +118,6 @@ export const projects: Project[] = [
       "IAM-Zugriff mit minimalen Rechten (nur Invoke auf ein einzelnes Modell).",
     ],
     tech: ["Next.js", "TypeScript", "Tailwind CSS", "Vercel AI SDK", "AWS Bedrock", "AWS Lambda", "S3", "CloudFront", "Terraform", "GitHub Actions", "AWS IAM"],
-    link: { label: siteUrl.replace(/^https?:\/\//, ""), href: siteUrl },
     note: "Das ist genau die Seite, auf der der Besucher gerade ist. Der Chatbot selbst ist der KI-Assistent dieses Portfolios.",
   },
   {
