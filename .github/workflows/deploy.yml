@@ -59,6 +59,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Lebenslauf-PDF mit aktueller Seitenadresse erzeugen
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+        run: npm run cv
+
       - name: Statische Seite bauen
         env:
           # Bricht ab, solange Platzhalter im Impressum/Datenschutz stehen.

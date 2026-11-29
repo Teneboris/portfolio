@@ -111,7 +111,10 @@ for (const p of projects) {
   doc.moveDown(0.1);
   doc.font("Helvetica").fontSize(9.5).fillColor(TEXT).text(p.summary, { lineGap: 1 });
   doc.font("Helvetica-Oblique").fontSize(9).fillColor(MUTED).text(`Technologien: ${p.tech.join(", ")}`);
-  if (p.link) doc.font("Helvetica").fontSize(9).fillColor(GREEN).text(p.link.href, { link: p.link.href, underline: true });
+  // Lokale Adressen (ohne NEXT_PUBLIC_SITE_URL) nicht ins PDF schreiben.
+  if (p.link && !/localhost|127\.0\.0\.1/.test(p.link.href)) {
+    doc.font("Helvetica").fontSize(9).fillColor(GREEN).text(p.link.href, { link: p.link.href, underline: true });
+  }
   doc.fillColor(TEXT);
   doc.moveDown(0.6);
 }
