@@ -132,7 +132,7 @@ export const projects: Project[] = [
       "Multi-Environment-Deployments (dev, test, prod), Custom Domain mit ACM-Zertifikat, HTTPS und Route53.",
     ],
     tech: ["Angular", "Spring Boot", "AWS Lambda", "DynamoDB", "Cognito", "Terraform", "GitLab CI"],
-    link: { label: "www.sale-ease.de", href: "https://www.sale-ease.de" },
+    link: { label: "Live-Demo (www.sale-ease.de)", href: "https://www.sale-ease.de" },
   },
   {
     title: "SoccerTeamTalk (Frontend & Microservice-Backend)",
