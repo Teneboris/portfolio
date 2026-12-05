@@ -76,7 +76,6 @@ function bullets(items) {
   doc.x = doc.page.margins.left;
 }
 
-// Kopfbereich: Text links, rundes Foto rechts (falls public/cv.foto.png existiert)
 const PHOTO = resolve(root, "public", "cv.foto.png");
 const PHOTO_D = 84; // Durchmesser in pt
 const hasPhoto = existsSync(PHOTO);
@@ -134,7 +133,6 @@ for (const p of projects) {
   doc.moveDown(0.1);
   doc.font("Helvetica").fontSize(9.5).fillColor(TEXT).text(p.summary, { lineGap: 1 });
   doc.font("Helvetica-Oblique").fontSize(9).fillColor(MUTED).text(`Technologien: ${p.tech.join(", ")}`);
-  // Lokale Adressen (ohne NEXT_PUBLIC_SITE_URL) nicht ins PDF schreiben.
   if (p.link && !/localhost|127\.0\.0\.1/.test(p.link.href)) {
     doc.font("Helvetica").fontSize(9).fillColor(GREEN).text(p.link.href, { link: p.link.href, underline: true });
   }
